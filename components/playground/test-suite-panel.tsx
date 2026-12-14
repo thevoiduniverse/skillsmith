@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { IconPlayerPlayFilled, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { TransitionText } from "@/components/ui/transition-text";
@@ -35,10 +36,10 @@ export function TestSuitePanel({ skillId, skillContent }: TestSuitePanelProps) {
   }
 
   async function runSingleTest(testCaseId: string) {
-    track("test_run_single");
-    setRunningId(testCaseId);
     const tc = testCases.find((t) => t.id === testCaseId);
     if (!tc) return;
+    track("test_run_single");
+    setRunningId(testCaseId);
 
     try {
       // Run the test
@@ -47,6 +48,9 @@ export function TestSuitePanel({ skillId, skillContent }: TestSuitePanelProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ skillContent, prompt: tc.prompt }),
       });
+      if (!testRes.ok) {
+        throw new Error(testRes.status === 429 ? "Rate limit exceeded. Try again later." : "Failed to run the test.");
+      }
       const testData = await testRes.json();
 
       // Evaluate the result
@@ -59,6 +63,9 @@ export function TestSuitePanel({ skillId, skillContent }: TestSuitePanelProps) {
           expectedBehavior: tc.expected_behavior,
         }),
       });
+      if (!evalRes.ok) {
+        throw new Error(evalRes.status === 429 ? "Rate limit exceeded. Try again later." : "Failed to score the test.");
+      }
       const evalData = await evalRes.json();
 
       // Update the test case with results
@@ -69,8 +76,8 @@ export function TestSuitePanel({ skillId, skillContent }: TestSuitePanelProps) {
         last_reasoning: evalData.reasoning,
         last_run_at: new Date().toISOString(),
       });
-    } catch {
-      // silent fail — the UI shows no result
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to run the test.");
     } finally {
       setRunningId(null);
     }

@@ -35,8 +35,15 @@ function checkAnonRateLimit(ip: string): { allowed: boolean; resetAt: Date | nul
 }
 
 export async function POST(request: Request) {
-  const { description } = await request.json();
-  const prompt = typeof description === "string" ? description.trim() : "";
+  const body: unknown = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Expected a JSON object" }, { status: 400 });
+  }
+  const description = "description" in body ? body.description : undefined;
+  if (description !== undefined && typeof description !== "string") {
+    return NextResponse.json({ error: "description must be a string" }, { status: 400 });
+  }
+  const prompt = description?.trim() ?? "";
   if (!prompt) {
     const modifier = nameModifiers[Math.floor(Math.random() * nameModifiers.length)];
     const noun = nameNouns[Math.floor(Math.random() * nameNouns.length)];

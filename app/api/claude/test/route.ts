@@ -89,6 +89,9 @@ export async function POST(request: Request) {
       await recordUsage(user.id, "test", totalInput, totalOutput);
     }
 
+    if (!withSkill.trim() || !withoutSkill.trim()) {
+      return NextResponse.json({ error: "The AI model returned an empty comparison" }, { status: 502 });
+    }
     return NextResponse.json({ withSkill, withoutSkill });
   } catch (err: unknown) {
     return NextResponse.json(

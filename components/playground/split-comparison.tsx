@@ -34,12 +34,16 @@ export function SplitComparison({ skillContent }: SplitComparisonProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ skillContent, prompt: currentPrompt }),
       });
+      if (!res.ok) {
+        throw new Error(res.status === 429 ? "Rate limit exceeded. Try again later." : "Failed to run the comparison.");
+      }
       const data = await res.json();
-      setWithSkill(data.withSkill || "No response");
-      setWithoutSkill(data.withoutSkill || "No response");
-    } catch {
-      setWithSkill("Error: Failed to get response");
-      setWithoutSkill("Error: Failed to get response");
+      setWithSkill(data.withSkill);
+      setWithoutSkill(data.withoutSkill);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to run the comparison.";
+      setWithSkill(message);
+      setWithoutSkill(message);
     } finally {
       setLoading(false);
     }

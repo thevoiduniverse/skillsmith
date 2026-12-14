@@ -65,14 +65,14 @@ export async function POST(request: Request) {
 
     const res = await ai.chat.completions.create({
       model: AI_MODEL,
-      ...completionTokenLimit(500),
+      ...completionTokenLimit(1500),
       messages: [
         { role: "system", content: EVALUATE_SYSTEM_PROMPT },
         { role: "user", content: userMessage },
       ],
     });
 
-    const text = res.choices[0]?.message?.content || "{}";
+    const text = res.choices[0]?.message?.content?.trim() || "";
 
     // Only record usage for authenticated users
     if (user) {
@@ -84,16 +84,21 @@ export async function POST(request: Request) {
       );
     }
 
+    const json = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? text;
+    let evaluation;
     try {
-      const evaluation = JSON.parse(text);
-      return NextResponse.json(evaluation);
+      evaluation = JSON.parse(json);
     } catch {
-      return NextResponse.json({
-        score: 0,
-        reasoning: "Failed to parse evaluation response",
-        pass: false,
-      });
+      return NextResponse.json({ error: "The AI model returned an invalid evaluation" }, { status: 502 });
     }
+
+    const { score, reasoning } = evaluation ?? {};
+    if (typeof score !== "number" || !Number.isInteger(score) || score < 0 || score > 100 ||
+        typeof reasoning !== "string" || !reasoning.trim()) {
+      return NextResponse.json({ error: "The AI model returned an incomplete evaluation" }, { status: 502 });
+    }
+
+    return NextResponse.json({ score, reasoning, pass: score >= 70 });
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to evaluate" },
