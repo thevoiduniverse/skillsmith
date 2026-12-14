@@ -4,6 +4,15 @@ import { completionTokenLimit, getAIClient, AI_FAST_MODEL } from "@/lib/claude/c
 import { checkRateLimit, recordUsage } from "@/lib/claude/rate-limiter";
 import { headers } from "next/headers";
 
+const nameModifiers = [
+  "Bright", "Clever", "Cosmic", "Curious", "Daily", "Focused",
+  "Gentle", "Lunar", "Nimble", "Quiet", "Swift", "Vivid",
+];
+const nameNouns = [
+  "Compass", "Craft", "Guide", "Lens", "Navigator", "Notebook",
+  "Scout", "Signal", "Spark", "Studio", "Toolkit", "Workshop",
+];
+
 /* ─── Simple in-memory rate limiter for anonymous users ─── */
 const anonBuckets = new Map<string, { count: number; resetAt: number }>();
 const ANON_HOURLY_LIMIT = 10;
@@ -26,6 +35,14 @@ function checkAnonRateLimit(ip: string): { allowed: boolean; resetAt: Date | nul
 }
 
 export async function POST(request: Request) {
+  const { description } = await request.json();
+  const prompt = typeof description === "string" ? description.trim() : "";
+  if (!prompt) {
+    const modifier = nameModifiers[Math.floor(Math.random() * nameModifiers.length)];
+    const noun = nameNouns[Math.floor(Math.random() * nameNouns.length)];
+    return NextResponse.json({ name: `${modifier} ${noun}` });
+  }
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -50,8 +67,6 @@ export async function POST(request: Request) {
     }
   }
 
-  const { description } = await request.json();
-
   try {
     const ai = getAIClient();
     const response = await ai.chat.completions.create({
@@ -61,11 +76,9 @@ export async function POST(request: Request) {
       messages: [
         {
           role: "system",
-          content: description
-            ? "Generate a short, creative skill name (2-4 words) based on the description. Return ONLY the name, nothing else. No quotes, no punctuation, no explanation."
-            : "Generate a short, creative, unique skill name (2-4 words) for an AI assistant skill. Be creative and varied. Return ONLY the name, nothing else. No quotes, no punctuation, no explanation.",
+          content: "Generate a short, creative skill name (2-4 words) based on the description. Return ONLY the name, nothing else. No quotes, no punctuation, no explanation.",
         },
-        { role: "user", content: description || "Generate a random skill name" },
+        { role: "user", content: prompt },
       ],
     });
 
