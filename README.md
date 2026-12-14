@@ -168,7 +168,7 @@ The query itself is straightforward and correctly scoped — good instinct to ke
 
 - Node.js 18+
 - A [Supabase](https://supabase.com) project (for auth and data storage)
-- A Google AI API key (for Gemini) or Anthropic API key (for Claude)
+- A [Groq API key](https://console.groq.com/keys) or a [Cloudflare Workers AI token and account ID](https://developers.cloudflare.com/workers-ai/get-started/rest-api/#1-get-api-token-and-account-id)
 
 ### Quick Setup
 
@@ -181,8 +181,7 @@ cd skillsmith
 chmod +x setup.sh && ./setup.sh
 
 # Add your AI API key to .env.local
-# AI_MODEL=gemini-2.5-flash
-# GOOGLE_API_KEY=your-key-here
+# GROQ_API_KEY=your-key-here
 
 # Start the development server
 npm run dev
@@ -199,14 +198,26 @@ Create a `.env.local` file with:
 NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 
-# AI Model
-AI_MODEL=gemini-2.5-flash
-GOOGLE_API_KEY=your-google-api-key
+# Groq
+GROQ_API_KEY=your-groq-api-key
+# Optional model overrides
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_FAST_MODEL=openai/gpt-oss-20b
 
 # Analytics (optional)
 NEXT_PUBLIC_POSTHOG_KEY=your-posthog-key
 NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
 ```
+
+To use Cloudflare Workers AI, set these server-side variables in `.env.local` or in the deployment environment:
+
+```env
+AI_PROVIDER=cloudflare
+CLOUDFLARE_ACCOUNT_ID=your-account-id
+CLOUDFLARE_API_TOKEN=your-workers-ai-token
+```
+
+Cloudflare uses GPT-OSS 120B for drafts and GPT-OSS 20B for quick suggestions and test-case generation. Its free Workers plan measures usage in Neurons, so the number of requests available depends on prompt and output length.
 
 ### Database Setup
 
@@ -236,7 +247,7 @@ Or apply them manually from `supabase/migrations/`:
 | **Code Editor** | Monaco Editor |
 | **3D Graphics** | Three.js + React Three Fiber |
 | **Auth & Database** | Supabase (PostgreSQL + Auth) |
-| **AI** | Google Generative AI (Gemini 2.5 Flash) |
+| **AI** | Groq or Cloudflare Workers AI (GPT-OSS 120B and 20B) |
 | **Analytics** | PostHog, Vercel Analytics, Umami |
 | **Deployment** | Vercel |
 

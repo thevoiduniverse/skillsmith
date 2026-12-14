@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAIClient } from "@/lib/claude/client";
+import { completionTokenLimit, getAIClient, AI_FAST_MODEL } from "@/lib/claude/client";
 import { GENERATE_TESTS_PROMPT } from "@/lib/claude/prompts";
 import { checkRateLimit, recordUsage } from "@/lib/claude/rate-limiter";
 import { headers } from "next/headers";
-
-const AI_FAST_MODEL = process.env.AI_FAST_MODEL || "gemini-2.5-flash";
 
 /* ─── Simple in-memory rate limiter for anonymous users ─── */
 const anonBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -63,7 +61,7 @@ export async function POST(request: Request) {
 
     const response = await ai.chat.completions.create({
       model: AI_FAST_MODEL,
-      max_tokens: 1500,
+      ...completionTokenLimit(1500),
       temperature: 0.6,
       messages: [
         { role: "system", content: GENERATE_TESTS_PROMPT },

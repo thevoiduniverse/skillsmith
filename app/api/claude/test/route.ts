@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAIClient, AI_MODEL } from "@/lib/claude/client";
+import { completionTokenLimit, getAIClient, AI_MODEL } from "@/lib/claude/client";
 import { checkRateLimit, recordUsage } from "@/lib/claude/rate-limiter";
 import { headers } from "next/headers";
 
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     const [withSkillRes, withoutSkillRes] = await Promise.all([
       ai.chat.completions.create({
         model: AI_MODEL,
-        max_tokens: 1500,
+        ...completionTokenLimit(1500),
         messages: [
           { role: "system", content: skillContent || "You are a helpful assistant." },
           { role: "user", content: prompt },
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
       }),
       ai.chat.completions.create({
         model: AI_MODEL,
-        max_tokens: 1500,
+        ...completionTokenLimit(1500),
         messages: [
           { role: "user", content: prompt },
         ],

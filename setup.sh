@@ -39,14 +39,17 @@ if [ ! -f .env.local ]; then
 NEXT_PUBLIC_SUPABASE_URL=https://ptxhkvblqizemgfsidqf.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0eGhrdmJscWl6ZW1nZnNpZHFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NDM3NDEsImV4cCI6MjA4NzMxOTc0MX0.F7V3BEIbqsRIgB9U2X4FYUj1Yn0kKwiUVrWgiElj7-8
 
-# GitHub Models API (get a token at https://github.com/settings/tokens)
-GITHUB_TOKEN=your_github_pat_here
-AI_MODEL=gpt-4.1
+# Groq API (get a key at https://console.groq.com/keys)
+GROQ_API_KEY=
+
+# Alternative: Cloudflare Workers AI
+# AI_PROVIDER=cloudflare
+# CLOUDFLARE_ACCOUNT_ID=
+# CLOUDFLARE_API_TOKEN=
 ENVEOF
 
   echo "📝 Created .env.local with Supabase credentials pre-filled."
-  echo "   → Edit .env.local and replace 'your_github_pat_here' with your GitHub PAT"
-  echo "   → Token needs NO special scopes — just a fine-grained PAT with default permissions"
+  echo "   → Set GROQ_API_KEY or configure Cloudflare Workers AI in .env.local"
 else
   echo "✅ .env.local already exists"
 fi

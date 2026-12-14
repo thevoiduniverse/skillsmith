@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAIClient, AI_MODEL } from "@/lib/claude/client";
+import { completionTokenLimit, getAIClient, AI_FAST_MODEL } from "@/lib/claude/client";
 import { checkRateLimit, recordUsage } from "@/lib/claude/rate-limiter";
 import { headers } from "next/headers";
 
@@ -55,8 +55,9 @@ export async function POST(request: Request) {
   try {
     const ai = getAIClient();
     const response = await ai.chat.completions.create({
-      model: AI_MODEL,
-      max_tokens: 50,
+      model: AI_FAST_MODEL,
+      // Reasoning and the visible name share the completion budget.
+      ...completionTokenLimit(512),
       messages: [
         {
           role: "system",
@@ -68,7 +69,10 @@ export async function POST(request: Request) {
       ],
     });
 
-    const name = response.choices[0]?.message?.content?.trim() || "";
+    const name = response.choices[0]?.message?.content?.trim();
+    if (!name) {
+      return NextResponse.json({ error: "The AI model returned an empty skill name" }, { status: 502 });
+    }
 
     // Only record usage for authenticated users
     if (user) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAIClient, AI_MODEL } from "@/lib/claude/client";
+import { completionTokenLimit, getAIClient, AI_FAST_MODEL } from "@/lib/claude/client";
 import { SUGGEST_SYSTEM_PROMPT } from "@/lib/claude/prompts";
 import { checkRateLimit, recordUsage } from "@/lib/claude/rate-limiter";
 import { headers } from "next/headers";
@@ -77,8 +77,8 @@ export async function POST(request: Request) {
     ].join("\n");
 
     const response = await ai.chat.completions.create({
-      model: AI_MODEL,
-      max_tokens: 1500,
+      model: AI_FAST_MODEL,
+      ...completionTokenLimit(1500),
       messages: [
         { role: "system", content: SUGGEST_SYSTEM_PROMPT },
         { role: "user", content: userMessage },

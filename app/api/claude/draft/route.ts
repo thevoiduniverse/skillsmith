@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAIClient, AI_MODEL } from "@/lib/claude/client";
+import { completionTokenLimit, getAIClient, AI_MODEL } from "@/lib/claude/client";
 import { DRAFT_SYSTEM_PROMPT } from "@/lib/claude/prompts";
 import { parseSkillMarkdown } from "@/lib/skill-parser/parse";
 import { checkRateLimit, recordUsage } from "@/lib/claude/rate-limiter";
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
 
     const res = await ai.chat.completions.create({
       model: AI_MODEL,
-      max_tokens: 4000,
+      ...completionTokenLimit(4000),
       temperature: 0.9,
       messages: [
         { role: "system", content: DRAFT_SYSTEM_PROMPT },
@@ -73,7 +73,11 @@ export async function POST(request: Request) {
       ],
     });
 
-    const raw = res.choices[0]?.message?.content || "";
+    const choice = res.choices[0];
+    const raw = choice?.message?.content;
+    if (!raw?.trim() || choice.finish_reason === "length") {
+      return NextResponse.json({ error: "The AI model returned an incomplete skill draft" }, { status: 502 });
+    }
 
     // Strip any thinking/analysis before frontmatter
     const frontmatterStart = raw.indexOf("---");
